@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي لوسيل - البحث عن الكنز</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+    <style>
+        /* Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a5276, #154360);
+            min-height: 100vh;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            margin: 10px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .header h1 {
+            color: #1a5276;
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        
+        .current-display {
+            background: #1a5276;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            margin: 10px 0;
+            border: 2px solid #d4ac0d;
+            text-align: center;
+        }
+        
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .board-section {
+            flex: 1;
+        }
+        
+        .board {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 2px;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid #1a5276;
+            direction: ltr; /* جعل اللوحة تبدأ من اليسار */
+        }
+        
+        .number {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border: 1px solid #1a5276;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .number.current {
+            background: #d4ac0d;
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .number.visited {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .controls-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #1a5276;
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        
+        .btn-set { background: #27ae60; }
+        .btn-add { background: #2980b9; }
+        .btn-subtract { background: #c0392b; }
+        .btn-clear { background: #7f8c8d; }
+        .btn-help { 
+            background: #8e44ad;
+            grid-column: span 2;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .teacher-info {
+            text-align: center;
+            background: #1a5276;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            border: 2px solid #d4ac0d;
+        }
+        
+        /* صفحة التعليمات */
+        .instructions-page {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(26, 82, 118, 0.95);
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .instructions-content {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            max-width: 600px;
+            margin: 20px auto;
+            position: relative;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: #c0392b;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-size: 1.2em;
+        }
+        
+        .instructions-content h2 {
+            color: #1a5276;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .instructions-list {
+            padding-right: 20px;
+        }
+        
+        .instructions-list li {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .feature {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-right: 3px solid #d4ac0d;
+        }
+        
+        /* تحسينات للشاشات الصغيرة */
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+                margin: 5px;
+            }
+            
+            .header h1 {
+                font-size: 1.3em;
+            }
+            
+            .current-display {
+                font-size: 1em;
+                padding: 8px 15px;
+            }
+            
+            .number {
+                font-size: 0.7em;
+            }
+            
+            .btn {
+                padding: 10px;
+                font-size: 0.9em;
+            }
+            
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn-help {
+                grid-column: span 1;
+            }
+        }
+        
+        /* تحسينات للشاشات المتوسطة والكبيرة */
+        @media (min-width: 768px) {
+            .container {
+                padding: 25px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .main-content {
+                flex-direction: row;
+            }
+            
+            .board-section {
+                flex: 2;
+            }
+            
+            .controls-section {
+                flex: 1;
+                min-width: 250px;
+            }
+            
+            .board {
+                gap: 3px;
+                padding: 15px;
+            }
+            
+            .number {
+                font-size: 1em;
+            }
+            
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn {
+                padding: 15px;
+                font-size: 1.1em;
+            }
+        }
+        
+        /* تحسينات للشاشات الكبيرة جداً */
+        @media (min-width: 1200px) {
+            .container {
+                max-width: 1100px;
+            }
+            
+            .board {
+                gap: 4px;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- الصفحة الرئيسية -->
+    <div class="container">
+        <div class="header">
+            <h1>💰 تحدي لوسيل - البحث عن الكنز 💰</h1>
+            <div class="current-display" id="currentDisplay">الموقع الحالي: 1</div>
+        </div>
+        
+        <div class="main-content">
+            <div class="board-section">
+                <div class="board" id="numberBoard">
+                    <!-- سيتم إنشاء الأرقام بالجافاسكريبت -->
+                </div>
+            </div>
+            
+            <div class="controls-section">
+                <div class="controls-grid">
+                    <button class="btn btn-set" onclick="showNumberDialog()">
+                        🎯 تحديد الموقع
+                    </button>
+                    <button class="btn btn-add" onclick="showAddDialog()">
+                        ➕ أضيف
+                    </button>
+                    <button class="btn btn-subtract" onclick="showSubtractDialog()">
+                        ➖ أطرح
+                    </button>
+                    <button class="btn btn-clear" onclick="clearHistory()">
+                        🗑️ مسح السجل
+                    </button>
+                    <button class="btn btn-help" onclick="showInstructions()">
+                        ❓ المساعدة
+                    </button>
+                </div>
+                
+                <div class="teacher-info">
+                    إعداد المعلمة: تسنيم هاني
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- صفحة التعليمات -->
+    <div class="instructions-page" id="instructionsPage">
+        <div class="instructions-content">
+            <button class="close-btn" onclick="hideInstructions()">×</button>
+            <h2>📋 دليل استخدام البرنامج</h2>
+            
+            <div class="instructions-list">
+                <div class="feature">
+                    <h3>🎯 تحديد الموقع</h3>
+                    <p>اختر أي رقم من 1 إلى 100 للانتقال إليه مباشرة</p>
+                </div>
+                
+                <div class="feature">
+                    <h3>➕ أضيف</h3>
+                    <p>أضف رقم إلى موقعك الحالي للتحرك للأمام في الخريطة</p>
+                </div>
+                
+                <div class="feature">
+                    <h3>➖ أطرح</h3>
+                    <p>اطرح رقم من موقعك الحالي للعودة للخلف في الخريطة</p>
+                </div>
+                
+                <div class="feature">
+                    <h3>🗑️ مسح السجل</h3>
+                    <p>امسح جميع المواقع التي زرتها وابدأ من جديد</p>
+                </div>
+                
+                <div class="feature">
+                    <h3>🧭 التنقل السريع</h3>
+                    <p>انقر مباشرة على أي رقم في اللوحة للانتقال إليه</p>
+                </div>
+                
+                <div class="feature">
+                    <h3>🎨 الألوان والدلالات</h3>
+                    <p>
+                        <span style="color: #d4ac0d;">● أصفر</span>: الموقع الحالي<br>
+                        <span style="color: #27ae60;">● أخضر</span>: المواقع التي زرتها<br>
+                        <span style="color: white; background: #1a5276; padding: 2px 5px;">أبيض</span>: مواقع لم تزورها بعد
+                    </p>
+                </div>
+                
+                <div class="feature">
+                    <h3>⌨️ اختصارات لوحة المفاتيح</h3>
+                    <p>
+                        <strong>+</strong> فتح نافذة الإضافة<br>
+                        <strong>-</strong> فتح نافذة الطرح<br>
+                        <strong>S</strong> فتح نافذة تحديد الموقع<br>
+                        <strong>C</strong> مسح السجل
+                    </p>
+                </div>
+
+                <div class="feature">
+                    <h3>🧭 اتجاه اللوحة</h3>
+                    <p>لوحة الأرقام تبدأ من <strong>اليسار</strong> إلى اليمين، تماماً مثل القراءة العادية</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // حالة البرنامج
+        let currentNumber = 1;
+        let visitedNumbers = new Set([1]);
+        
+        // عناصر DOM
+        const numberBoard = document.getElementById('numberBoard');
+        const currentDisplay = document.getElementById('currentDisplay');
+        const instructionsPage = document.getElementById('instructionsPage');
+        
+        // إنشاء لوحة الأرقام (تبدأ من اليسار)
+        function createBoard() {
+            numberBoard.innerHTML = '';
+            for (let i = 1; i <= 100; i++) {
+                const numberElement = document.createElement('div');
+                numberElement.className = 'number';
+                numberElement.textContent = i;
+                numberElement.onclick = () => setCurrentNumber(i);
+                
+                // تحديث المظهر بناء على الحالة
+                if (i === currentNumber) {
+                    numberElement.classList.add('current');
+                }
+                if (visitedNumbers.has(i)) {
+                    numberElement.classList.add('visited');
+                }
+                
+                numberBoard.appendChild(numberElement);
+            }
+        }
+        
+        // تحديث العرض
+        function updateDisplay() {
+            currentDisplay.textContent = `الموقع الحالي: ${currentNumber}`;
+            createBoard();
+        }
+        
+        // تعيين الرقم الحالي
+        function setCurrentNumber(number) {
+            currentNumber = number;
+            visitedNumbers.add(number);
+            updateDisplay();
+        }
+        
+        // إضافة رقم
+        function addNumber(value) {
+            const newNumber = currentNumber + value;
+            if (newNumber <= 100) {
+                setCurrentNumber(newNumber);
+            } else {
+                showMessage('🎉 وصلت إلى نهاية الخريطة! وجدت الكنز!');
+                setCurrentNumber(100);
+            }
+        }
+        
+        // طرح رقم
+        function subtractNumber(value) {
+            const newNumber = currentNumber - value;
+            if (newNumber >= 1) {
+                setCurrentNumber(newNumber);
+            } else {
+                showMessage('🎉 وصلت إلى بداية الخريطة!');
+                setCurrentNumber(1);
+            }
+        }
+        
+        // مسح السجل
+        function clearHistory() {
+            if (confirm('هل تريد مسح جميع المواقع التي زرتها؟')) {
+                visitedNumbers = new Set([currentNumber]);
+                updateDisplay();
+                showMessage('✓ تم مسح السجل بنجاح');
+            }
+        }
+        
+        // عرض رسالة
+        function showMessage(message) {
+            alert(message);
+        }
+        
+        // دوال العرض
+        function showNumberDialog() {
+            const number = prompt('🎯 أدخل الموقع الجديد (1-100):', currentNumber);
+            if (number !== null) {
+                const num = parseInt(number);
+                if (num >= 1 && num <= 100) {
+                    setCurrentNumber(num);
+                } else {
+                    alert('الرجاء إدخال رقم بين 1 و 100');
+                }
+            }
+        }
+        
+        function showAddDialog() {
+            const number = prompt('➕ أدخل العدد الذي تريد إضافته:', '5');
+            if (number !== null) {
+                const num = parseInt(number);
+                if (num >= 1 && num <= 100) {
+                    addNumber(num);
+                } else {
+                    alert('الرجاء إدخال رقم بين 1 و 100');
+                }
+            }
+        }
+        
+        function showSubtractDialog() {
+            const number = prompt('➖ أدخل العدد الذي تريد طرحه:', '7');
+            if (number !== null) {
+                const num = parseInt(number);
+                if (num >= 1 && num <= 100) {
+                    subtractNumber(num);
+                } else {
+                    alert('الرجاء إدخال رقم بين 1 و 100');
+                }
+            }
+        }
+        
+        // عرض وإخفاء التعليمات
+        function showInstructions() {
+            instructionsPage.style.display = 'block';
+        }
+        
+        function hideInstructions() {
+            instructionsPage.style.display = 'none';
+        }
+        
+        // تهيئة البرنامج
+        function init() {
+            createBoard();
+            updateDisplay();
+            
+            // إضافة اختصارات لوحة المفاتيح
+            document.addEventListener('keydown', function(e) {
+                if (e.key === '+') {
+                    showAddDialog();
+                } else if (e.key === '-') {
+                    showSubtractDialog();
+                } else if (e.key === 's' || e.key === 'S') {
+                    showNumberDialog();
+                } else if (e.key === 'c' || e.key === 'C') {
+                    clearHistory();
+                } else if (e.key === 'h' || e.key === 'H' || e.key === '؟') {
+                    showInstructions();
+                } else if (e.key === 'Escape') {
+                    hideInstructions();
+                }
+            });
+            
+            // إغلاق التعليمات بالنقر خارج المحتوى
+            instructionsPage.addEventListener('click', function(e) {
+                if (e.target === instructionsPage) {
+                    hideInstructions();
+                }
+            });
+        }
+        
+        // بدء التشغيل
+        init();
+    </script>
+</body>
+</html>
